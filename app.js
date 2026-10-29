@@ -663,11 +663,46 @@ function compVersiones(a,b){
   }
   return 0;
 }
+/* Etiquetas permitidas en los avisos de novedades. El texto llega de
+   novedades.json (contenido propio), pero se filtra igual: se construye un
+   fragmento DOM solo con estas etiquetas y sin ningún atributo, de modo que
+   un JSON manipulado no puede inyectar HTML ni ejecutar nada. */
+var NOV_ETIQUETAS={P:1,STRONG:1,B:1,EM:1,I:1,UL:1,OL:1,LI:1,BR:1,DIV:1};
+
+function novHTMLSeguro(html){
+  var frag=document.createDocumentFragment();
+  var src=null;
+  try{
+    var tpl=document.createElement('template');
+    /* Contenido de <template> es inerte: no carga imágenes ni ejecuta nada. */
+    tpl.innerHTML=String(html==null?'':html);
+    src=tpl.content;
+  }catch(e){
+    frag.appendChild(document.createTextNode(String(html==null?'':html)));
+    return frag;
+  }
+  (function copiar(origen,destino){
+    var hijos=origen.childNodes||[];
+    for(var i=0;i<hijos.length;i++){
+      var n=hijos[i];
+      if(n.nodeType===3){destino.appendChild(document.createTextNode(n.nodeValue));continue;}
+      if(n.nodeType!==1) continue;
+      var tag=n.tagName;
+      if(!NOV_ETIQUETAS[tag]){copiar(n,destino);continue;}
+      var el=document.createElement(tag);
+      if(tag==='DIV') el.className='nov-bloque';
+      copiar(n,el);
+      destino.appendChild(el);
+    }
+  })(src,frag);
+  return frag;
+}
+
 function checkNovedades(){
   fetch('novedades.json?t='+Date.now()).then(function(r){return r.json()}).then(function(d){
     var visto=lsGet('bats-novedades-vista')||'';
     if(!d.ultima||d.ultima===visto) return;
-    var texto='';
+    var bloques=[];
     if(d.historial){
       var claves=Object.keys(d.historial).sort(function(a,b){return compVersiones(b,a)});
       var contado=0;
@@ -675,18 +710,24 @@ function checkNovedades(){
         if(contado>=2) return;
         if(visto===''||compVersiones(v,visto)>0){
           var h=d.historial[v];
-          if(contado>0) texto+='<div class="nov-sep"></div>';
-          texto+='<h4>'+escHTML(h.titulo)+'</h4><div>'+escHTML(h.texto)+'</div>';
+          if(!h) return;
+          bloques.push({titulo:h.titulo,texto:h.texto});
           contado++;
         }
       });
     }
-    if(!texto) texto=escHTML(d.texto||'');
+    if(!bloques.length) bloques.push({titulo:null,texto:d.texto});
     var m=document.createElement('div');
     m.className='novedades-modal';
     var box=document.createElement('div');box.className='novedades-box';
     var h3=document.createElement('h3');h3.textContent=d.titulo||'Novedades';box.appendChild(h3);
-    var txtEl=document.createElement('div');txtEl.className='novedades-texto';txtEl.innerHTML=texto;box.appendChild(txtEl);
+    var txtEl=document.createElement('div');txtEl.className='novedades-texto';
+    bloques.forEach(function(b,i){
+      if(i>0){var sep=document.createElement('div');sep.className='nov-sep';txtEl.appendChild(sep);}
+      if(b.titulo){var h4=document.createElement('h4');h4.textContent=String(b.titulo);txtEl.appendChild(h4);}
+      txtEl.appendChild(novHTMLSeguro(b.texto));
+    });
+    box.appendChild(txtEl);
     var btn=document.createElement('button');btn.className='btn btn-gold';btn.textContent='Entendido';
     btn.onclick=function(){m.remove();marcarNovedadesVista(d.ultima)};
     box.appendChild(btn);m.appendChild(box);

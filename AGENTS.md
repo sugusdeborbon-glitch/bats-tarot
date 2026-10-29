@@ -12,8 +12,9 @@ Tiradas: Cruz Diaria, Relación, BATS Laboral, Personalizada, El Aprendizaje, El
 - Hosting: GitHub Pages
 
 ## Versión actual
-- **v1.10.0** (2026-09-10)
-- APK: `bats-tarot.apk` (~15.7 MB debug)
+- **v1.11.5** (2026-10-29)
+- APK: `BATS_v1.11.5_291026.apk` (13,5 MB debug). El nombre lleva SIEMPRE
+  versión y fecha (`BATS_v<versión>_<DDMMAA>.apk`); se genera con `npm run apk`.
 
 ## Estructura
 - `index.html` — entrada principal (HTML semántico)
@@ -48,8 +49,14 @@ Tiradas: Cruz Diaria, Relación, BATS Laboral, Personalizada, El Aprendizaje, El
 
 ## Comandos útiles
 ```bash
-# Generar APK
-cd android && ./gradlew.bat assembleDebug
+# Generar APK (sincroniza assets + compila + copia con nombre versionado)
+npm run apk
+#   → BATS_v<versión>_<DDMMAA>.apk  (p. ej. BATS_v1.11.5_291026.apk)
+#   Verifica dentro del ZIP que assets/public/version.json coincide.
+npm run apk -- --sin-build   # reutiliza el último app-debug.apk
+npm run apk -- --limpiar     # borra los BATS_v*.apk anteriores
+# El nombre NO es fijo a propósito: así dos builds nunca se confunden.
+# NO volver a copiar el APK a mano como bats-tarot.apk.
 
 # Sincronizar web → Android
 npx cap sync

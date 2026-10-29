@@ -89,7 +89,18 @@ Body:    { text, voice }        // voice "es" | "es-US"
 - Controles: reproducir / pausa (`speechSynthesis.pause()`) / reanudar (el Play reanuda si estaba pausado) / parar (`speechSynthesis.cancel()`).
 - Velocidad: 0.75× / 1× / 1.25×, aplicada vía `u.rate` y persistida.
 - Voz: la selección de voces en español del dispositivo (`getVoices()`, prioridad `es-ES`), persistida por `voiceURI`.
-- Si el dispositivo no tiene voz española: mensaje "No hay voz en español instalada en este dispositivo" y controles deshabilitados.
+- **La lectura no depende de `getVoices()`.** En Android (Chrome y WebView) la lista puede devolver `[]` hasta que el motor TTS sintetiza la primera frase desde un gesto del usuario. Por eso `vozLeer()` sintetiza siempre con `lang = "es-ES"` y deja que el sistema resuelva la voz; el selector muestra "Voz del sistema" mientras no haya lista. Exigir una voz `es` antes de hablar producía un bloqueo mutuo y el falso aviso "No hay voz en español instalada".
+- Si el motor no emite `start` en 6 s y no se declara sonando (`speechSynthesis.speaking`), la lectura se cierra con el aviso "La voz del dispositivo no respondió": la barra nunca se queda en "Leyendo…" indefinidamente.
+
+### 4.1 APK: puente nativo de Android
+
+El WebView de Android **no implementa la Web Speech API**: en el APK `speechSynthesis` y `SpeechSynthesisUtterance` no existen, así que la lectura no puede funcionar con el camino del navegador.
+
+- `MainActivity` expone `window.BATSNativeTTS` sobre `android.speech.tts.TextToSpeech` con el contrato `disponible()`, `voces()`, `usarVoz(nombre)`, `hablar(texto, lang, rate)` y `parar()`.
+- `js/tts.js` detecta el puente (`window.Capacitor.getPlatform() === "android"`) e instala un adaptador con la **misma forma** que la Web Speech API. El resto del módulo no cambia: troceado, velocidad, pausa, selector de voces y vigilante de arranque siguen igual.
+- El motor nativo usa las voces del sistema (las mismas que el resto de aplicaciones del móvil); `voces()` devuelve solo las de idioma `es`.
+- `AndroidManifest.xml` declara `<queries><intent action="android.intent.action.TTS_SERVICE">`, obligatorio desde Android 11 para poder usar el motor TTS.
+- Pausa: Android TTS no tiene pausa real; el adaptador detiene el motor y reanuda el fragmento actual al pulsar Reanudar.
 
 ## 5. Fronteras del contrato
 

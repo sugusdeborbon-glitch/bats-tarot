@@ -91,14 +91,15 @@ describe("versionCode(v)", () => {
   });
 });
 
-describe("los 6 puntos derivados de version.json", () => {
+describe("los 7 puntos derivados de version.json", () => {
   const v = version.currentVersion();
   const puntos = Object.keys(version.TARGETS);
 
-  it("declara exactamente los 6 puntos, incluido build.gradle", () => {
+  it("declara exactamente los 7 puntos, incluidos build.gradle y package-lock", () => {
     expect(puntos).toEqual([
       "version.json",
       "package.json",
+      "package-lock.json",
       "js/state.js",
       "index.html",
       "service-worker.js",
@@ -106,7 +107,7 @@ describe("los 6 puntos derivados de version.json", () => {
     ]);
   });
 
-  it("el árbol real está sincronizado en los 6 (lo mismo que comprueba --check)", () => {
+  it("el árbol real está sincronizado en los 7 (lo mismo que comprueba --check)", () => {
     const desfasados = puntos.filter((rel) => {
       const src = fs.readFileSync(path.join(RAIZ, rel), "utf8");
       return norm(version.TARGETS[rel](v, src)) !== norm(src);
@@ -173,6 +174,6 @@ describe("deriva de versión en árbol aislado", () => {
     expect(r.codigo).toBe(0);
     expect(r.salida).toContain("omitidos");
     expect(r.salida).toContain("android/app/build.gradle");
-    expect(r.salida).toContain("5 puntos");
+    expect(r.salida).toContain("6 puntos");
   });
 });

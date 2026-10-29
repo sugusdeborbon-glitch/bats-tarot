@@ -1,6 +1,6 @@
 {
   "name": "bats-tarot",
-  "version": "1.11.2",
+  "version": "1.11.5",
   "description": "Business Ashram Tarot System - PWA",
   "main": "index.html",
   "scripts": {
@@ -17,7 +17,8 @@
     "capacitor:add:android": "npx cap add android",
     "capacitor:sync": "npx cap sync",
     "capacitor:open:android": "npx cap open android",
-    "capacitor:build:apk": "cd android && ./gradlew assembleDebug"
+    "capacitor:build:apk": "cd android && ./gradlew assembleDebug",
+    "apk": "node tools/apk.js"
   },
   "keywords": [
     "tarot",
@@ -34,6 +35,7 @@
     "localtunnel": "^2.0.2"
   },
   "devDependencies": {
+    "@capacitor/assets": "^3.0.5",
     "vitest": "^3.2.7"
   }
 }

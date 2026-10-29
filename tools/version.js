@@ -56,6 +56,16 @@ function versionCode(v) {
 const TARGETS = {
   "version.json": (v) => JSON.stringify({ version: v, date: jsonDate() }, null, 2) + "\n",
   "package.json": (v, src) => src.replace(/("version":\s*")[^"]*(")/, `$1${v}$2`),
+  // `package-lock.json` también declara la versión del paquete (arriba y en
+  // packages[""]). Si se deja atrás, `npm ci` avisa y el lock miente sobre qué
+  // se instaló. Solo se tocan esos dos campos: las versiones de las
+  // dependencias no se rozan.
+  "package-lock.json": (v, src) => {
+    const d = JSON.parse(src);
+    d.version = v;
+    if (d.packages && d.packages[""]) d.packages[""].version = v;
+    return JSON.stringify(d, null, 2) + "\n";
+  },
   "js/state.js": (v, src) => src.replace(/version:\s*"[^"]*"/, `version: "${v}"`),
   "index.html": (v, src) => src.replace(/\?v=[0-9]+\.[0-9]+\.[0-9]+/g, `?v=${v}`),
   "service-worker.js": (v, src) => src.replace(/var CACHE = "[^"]*";/, `var CACHE = "bats-${v}";`)
