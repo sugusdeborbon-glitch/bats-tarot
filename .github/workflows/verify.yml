@@ -1,0 +1,36 @@
+# Comprueba versión, paridad y tests en cada push a las dos ramas que publican.
+# `master` es la rama de trabajo; GitHub Pages sirve desde `dev`.
+name: verify
+
+on:
+  push:
+    branches: [master, dev]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      # `www/` y `android/.../assets/public/` están en .gitignore, así que no
+      # vienen en el clon y `parity:check` sale con 1 si no existen. Se generan
+      # desde la raíz, que es la única fuente.
+      - name: Generar los árboles derivados
+        run: npm run parity:sync
+
+      # Capacitor copia `www/` a los assets del APK y añade sus 2 ficheros
+      # (cordova.js, cordova_plugins.js). Un test comprueba que están, y sin
+      # este paso no existen en un clon limpio. No hace falta el SDK de Android.
+      - name: Sincronizar Capacitor
+        run: npx cap sync android
+
+      - name: Versión + paridad + tests
+        run: npm run verify
