@@ -106,7 +106,57 @@ function presupuestoPropia(tipo) {
   return presupuestoDe(tipo);
 }
 
-const hits = new Map();
+/* ── Límite de llamadas (KV, no memoria) ────────────────────────────────
+ * El contador vive en el namespace KV CONFIG. Antes era un Map en memoria:
+ * cada instancia nueva arrancaba vacía y el límite real era mayor que
+ * RATE_LIMIT_MAX por minuto.
+ * KV no tiene incremento atómico, así que dos peticiones simultáneas pueden
+ * leer el mismo valor y pasar las dos. Es un límite aproximado, no exacto.
+ * Coste: una escritura en KV por cada petición aceptada.
+ * Si KV falla, la petición pasa (fail-open): el límite no debe tumbar el
+ * servicio. */
+const RATE_LIMIT_KEY_PREFIX = "rl:";
+/* KV exige un TTL mínimo de 60 s; el doble de la ventana deja que las marcas
+ * viejas caduquen solas sin escrituras extra. */
+const RATE_LIMIT_TTL_S = Math.max(60, Math.ceil(RATE_LIMIT_WINDOW_MS / 1000) * 2);
+
+function _marcasDe(raw) {
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter(function (t) {
+      return typeof t === "number" && isFinite(t);
+    }) : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+async function rateLimited(env, req) {
+  const ip = req.headers.get("CF-Connecting-IP") || "unknown";
+  const now = Date.now();
+  const key = RATE_LIMIT_KEY_PREFIX + ip;
+  let marcas;
+  try {
+    marcas = _marcasDe(await env.CONFIG.get(key));
+  } catch (e) {
+    /* Sin KV no hay límite: preferimos servir antes que bloquear a ciegas. */
+    return false;
+  }
+  marcas = marcas.filter(function (t) { return now - t < RATE_LIMIT_WINDOW_MS; });
+  if (marcas.length >= RATE_LIMIT_MAX) {
+    /* No reescribimos al bloquear: ahorra una escritura y la ventana caduca
+     * sola por TTL. */
+    return true;
+  }
+  marcas.push(now);
+  try {
+    await env.CONFIG.put(key, JSON.stringify(marcas), { expirationTtl: RATE_LIMIT_TTL_S });
+  } catch (e) {
+    /* Si no se puede escribir, la petición sigue adelante. */
+  }
+  return false;
+}
 
 function corsHeaders(req) {
   const origin = req.headers.get("Origin");
@@ -130,19 +180,6 @@ function json(body, status, req, providerName) {
       "Cache-Control": "no-store"
     }, extra, corsHeaders(req))
   });
-}
-
-function rateLimited(req) {
-  const ip = req.headers.get("CF-Connecting-IP") || "unknown";
-  const now = Date.now();
-  const arr = (hits.get(ip) || []).filter(function(t){ return now - t < RATE_LIMIT_WINDOW_MS; });
-  if (arr.length >= RATE_LIMIT_MAX) {
-    hits.set(ip, arr);
-    return true;
-  }
-  arr.push(now);
-  hits.set(ip, arr);
-  return false;
 }
 
 /**
@@ -267,7 +304,7 @@ export default {
       if (env.BATS_TOKEN && req.headers.get("X-BATS-Token") !== env.BATS_TOKEN) {
         return json({ error: "No autorizado" }, 401, req);
       }
-      if (rateLimited(req)) {
+      if (await rateLimited(env, req)) {
         return json({ error: "Demasiadas peticiones. Inténtalo en un momento." }, 429, req);
       }
       let body;
@@ -304,7 +341,7 @@ export default {
     if (env.BATS_TOKEN && req.headers.get("X-BATS-Token") !== env.BATS_TOKEN) {
       return json({ error: "No autorizado" }, 401, req);
     }
-    if (rateLimited(req)) {
+    if (await rateLimited(env, req)) {
       return json({ error: "Demasiadas peticiones. Inténtalo en un momento." }, 429, req);
     }
 
