@@ -146,7 +146,7 @@ function guardarHist(tipo,cartas,descripcion,titulo){
 function cargarHist(){
   var h=JSON.parse(lsGet("bats-hist")||"[]");
   var c=document.getElementById("r-historial");_clear(c);
-  var notice=document.createElement("div");notice.className="priv-notice";notice.textContent="Las lecturas se guardan solo en este navegador y no se sincronizan. Para conservarlas o trasladarlas a otro dispositivo, usa Exportar.";
+  var notice=document.createElement("div");notice.className="priv-notice";notice.textContent="Las lecturas y las tiradas personalizadas guardadas se guardan solo en este navegador y no se sincronizan. Para conservarlas o trasladarlas a otro dispositivo, usa Exportar.";
   c.appendChild(notice);
   var controls=document.createElement("div");controls.className="hist-controls";
   var srow=document.createElement("div");srow.className="hist-search-row";
@@ -493,6 +493,133 @@ function configurarComodinCorte(subsetId,comodinId){
 }
 configurarComodinCorte("aprendizaje-subset","aprendizaje-comodin");
 configurarComodinCorte("pers-subset","pers-comodin");
+var PERS_GUARDADAS_KEY="bats-tiradas-personalizadas";
+var PERS_MAX=100;
+var _persIdSeq=0;
+function _nuevoIdPers(){
+  _persIdSeq++;
+  return "tp-"+Date.now().toString(36)+"-"+_persIdSeq.toString(36);
+}
+function normalizarTiradaPers(t){
+  if(!t||typeof t!=="object"||Array.isArray(t)) return null;
+  var cant=parseInt(t.cant,10);
+  if(!(cant>=1)) cant=3;
+  if(cant>15) cant=15;
+  var pos=Array.isArray(t.posiciones)?t.posiciones.slice(0,15).map(function(x){return String(x==null?"":x).slice(0,120)}):[];
+  while(pos.length<cant) pos.push("Posición "+(pos.length+1));
+  var subset=["completo","mayores","menores","corte"].indexOf(t.subset)!==-1?t.subset:"completo";
+  var nombre=String(t.nombre||t.titulo||"Tirada").trim().slice(0,100)||"Tirada";
+  return {
+    id:(typeof t.id==="string"&&t.id)?t.id:_nuevoIdPers(),
+    nombre:nombre,
+    cant:cant,
+    posiciones:pos,
+    subset:subset,
+    inv:!!t.inv,
+    comodin:subset==="corte"?false:!!t.comodin,
+    creada:typeof t.creada==="string"?t.creada:new Date().toISOString()
+  };
+}
+function escribirTiradasPers(a){lsSet(PERS_GUARDADAS_KEY,JSON.stringify(a))}
+function leerTiradasPers(){
+  var raw=[];
+  try{raw=JSON.parse(lsGet(PERS_GUARDADAS_KEY)||"[]")}catch(e){raw=[]}
+  if(!Array.isArray(raw)) raw=[];
+  var out=[],cambio=false;
+  raw.forEach(function(t){
+    var n=normalizarTiradaPers(t);
+    if(!n){cambio=true;return}
+    if(!t.id) cambio=true;
+    out.push(n);
+  });
+  if(out.length>PERS_MAX){out=out.slice(0,PERS_MAX);cambio=true;}
+  if(cambio) escribirTiradasPers(out);
+  return out;
+}
+function _subsetPersActual(){
+  var sub=document.querySelector('input[name="pers-subset"]:checked');
+  return sub?sub.value:"completo";
+}
+function guardarTiradaPers(){
+  var titulo=document.getElementById("pers-titulo").value.trim();
+  if(!titulo){toast("Pon un título a la tirada antes de guardar",true);return}
+  var n=parseInt(document.getElementById("pers-cant").value,10)||3;
+  var pos=[];
+  for(var i=1;i<=n;i++){
+    var el=document.getElementById("pers-pos-"+i);
+    pos.push(el&&el.value.trim()?el.value.trim():"Posición "+i);
+  }
+  var lista=leerTiradasPers();
+  var existente=-1;
+  for(var j=0;j<lista.length;j++){if(lista[j].nombre===titulo){existente=j;break}}
+  if(existente>=0 && !confirm("Ya tienes una tirada guardada con el nombre «"+titulo+"». ¿Quieres sobrescribirla?")) return;
+  var item=normalizarTiradaPers({
+    id:existente>=0?lista[existente].id:"",
+    nombre:titulo,
+    cant:n,
+    posiciones:pos,
+    subset:_subsetPersActual(),
+    inv:document.getElementById("pers-inv")&&document.getElementById("pers-inv").checked,
+    comodin:document.getElementById("pers-comodin")&&document.getElementById("pers-comodin").checked,
+    creada:new Date().toISOString()
+  });
+  if(existente>=0) lista[existente]=item; else lista.unshift(item);
+  if(lista.length>PERS_MAX) lista=lista.slice(0,PERS_MAX);
+  escribirTiradasPers(lista);
+  renderTiradasPers();
+  toast("✓ Tirada guardada");
+}
+function renderTiradasPers(){
+  var cont=document.getElementById("pers-guardadas");
+  if(!cont) return;
+  _clear(cont);
+  var lista=leerTiradasPers();
+  if(!lista.length){
+    var p=document.createElement("p");p.className="subtle";p.style.textAlign="left";p.textContent="No tienes tiradas guardadas.";cont.appendChild(p);return;
+  }
+  var nombres={completo:"78 cartas",mayores:"Arcanos Mayores",menores:"Menores 1-10",corte:"Corte"};
+  lista.forEach(function(tp){
+    var row=document.createElement("div");
+    row.style.cssText="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.08)";
+    var info=document.createElement("div");info.style.cssText="flex:1;text-align:left;min-width:140px";
+    var nm=document.createElement("div");nm.style.cssText="color:var(--gold);font-weight:600;font-size:.9rem";nm.textContent=tp.nombre;info.appendChild(nm);
+    var meta=document.createElement("div");meta.className="subtle";meta.style.cssText="font-size:.75rem";
+    meta.textContent=(tp.cant===1?"1 carta":tp.cant+" cartas")+" · "+(nombres[tp.subset]||"78 cartas")+(tp.inv?" · invertidas":"")+(tp.comodin?" · Comodín":"");
+    info.appendChild(meta);
+    row.appendChild(info);
+    var bC=document.createElement("button");bC.className="btn btn-outline btn-sm";bC.textContent="Cargar";bC.onclick=(function(id){return function(){cargarTiradaPers(id)}})(tp.id);row.appendChild(bC);
+    var bD=document.createElement("button");bD.className="btn btn-danger btn-sm";bD.textContent="Eliminar";bD.onclick=(function(id){return function(){eliminarTiradaPers(id)}})(tp.id);row.appendChild(bD);
+    cont.appendChild(row);
+  });
+}
+function cargarTiradaPers(id){
+  var tp=null;
+  leerTiradasPers().forEach(function(t){if(t.id===id) tp=t});
+  if(!tp){toast("No se encontró la tirada guardada",true);return}
+  document.getElementById("pers-titulo").value=tp.nombre;
+  document.getElementById("pers-cant").value=String(tp.cant);
+  var radio=document.querySelector('input[name="pers-subset"][value="'+tp.subset+'"]');
+  if(radio) radio.checked=true;
+  actPos();
+  for(var j=1;j<=tp.cant;j++){
+    var el=document.getElementById("pers-pos-"+j);
+    if(el) el.value=tp.posiciones[j-1]||("Posición "+j);
+  }
+  var chkInv=document.getElementById("pers-inv");if(chkInv) chkInv.checked=tp.inv;
+  var chkCom=document.getElementById("pers-comodin");
+  if(chkCom){chkCom.checked=tp.comodin;chkCom.disabled=(tp.subset==="corte");}
+  toast("Tirada cargada");
+}
+function eliminarTiradaPers(id){
+  var lista=leerTiradasPers();
+  var tp=null;
+  lista.forEach(function(t){if(t.id===id) tp=t});
+  if(!tp) return;
+  if(!confirm("¿Eliminar la tirada guardada «"+tp.nombre+"»?")) return;
+  escribirTiradasPers(lista.filter(function(t){return t.id!==id}));
+  renderTiradasPers();
+  toast("Tirada eliminada");
+}
 function tirarPers(){
   var n=parseInt(document.getElementById("pers-cant").value);
   var sub=document.querySelector('input[name="pers-subset"]:checked');
@@ -823,6 +950,7 @@ setTimeout(function(){
   if(avNom){avNom.value=lsGet("av-nombre")||""}
   if(document.getElementById("r-ayuda")) mostrarTodas();
   if(document.getElementById("r-historial")) cargarHist();
+  if(typeof renderTiradasPers==="function") renderTiradasPers();
   if(typeof actualizarUI_AI==="function") actualizarUI_AI();
   if(document.getElementById("cfg-provider")) cargarPanelConfig();
   if(typeof cargarAIFlags==="function") cargarAIFlags(sincronizarFlagsPaneles);

@@ -1,6 +1,6 @@
 {
   "name": "bats-tarot",
-  "version": "1.12.0",
+  "version": "1.13.0",
   "description": "Business Ashram Tarot System - PWA",
   "main": "index.html",
   "scripts": {

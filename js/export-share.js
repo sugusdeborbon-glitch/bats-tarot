@@ -23,12 +23,20 @@ function downloadBlob(content,filename,type){
   }
 }
 
+function _clavePersGuardadas(){
+  return (typeof PERS_GUARDADAS_KEY!=="undefined")?PERS_GUARDADAS_KEY:"bats-tiradas-personalizadas";
+}
 function exportarHist(){
-  var h=lsGet("bats-hist");
-  if(!h||h==="[]"){toast("No hay historial para exportar",true);return}
+  var hist=[];try{hist=JSON.parse(lsGet("bats-hist")||"[]")}catch(e){}
+  if(!Array.isArray(hist)) hist=[];
+  var pers=[];
+  if(typeof leerTiradasPers==="function") pers=leerTiradasPers();
+  else{try{pers=JSON.parse(lsGet(_clavePersGuardadas())||"[]")}catch(e){}if(!Array.isArray(pers)) pers=[];}
+  if(!hist.length&&!pers.length){toast("No hay nada para exportar",true);return}
+  var paquete={format:"bats-paquete",version:2,fecha:new Date().toISOString(),historial:hist,tiradasPersonalizadas:pers};
   var f=new Date(),fn=f.getFullYear()+"-"+z(f.getMonth()+1)+"-"+z(f.getDate());
-  downloadBlob(h,"bats-historial-"+fn+".json","application/json");
-  toast("Historial exportado");
+  downloadBlob(JSON.stringify(paquete,null,2),"bats-paquete-"+fn+".json","application/json");
+  toast("Paquete exportado");
 }
 
 function importarHist(){
@@ -39,15 +47,50 @@ function importarHist(){
     reader.onload=function(ev){
       try{
         var data=JSON.parse(ev.target.result);
-        if(!Array.isArray(data)){toast("Formato inv\u00e1lido",true);return}
-        if(!confirm("\u00bfImportar "+data.length+" lectura(s)? Se a\u00f1adir\u00e1n al historial actual."))return;
-        var h=JSON.parse(lsGet("bats-hist")||"[]");
-        data.forEach(function(r){h.unshift(r)});
-        if(h.length>100) h=h.slice(0,100);
-        lsSet("bats-hist",JSON.stringify(h));
+        var hist=[],pers=[];
+        if(Array.isArray(data)){hist=data;}
+        else if(data&&typeof data==="object"){
+          if(Array.isArray(data.historial)) hist=data.historial;
+          if(Array.isArray(data.tiradasPersonalizadas)) pers=data.tiradasPersonalizadas;
+          if(!Array.isArray(data.historial)&&!Array.isArray(data.tiradasPersonalizadas)){toast("Formato inválido",true);return}
+        }else{toast("Formato inválido",true);return}
+        hist=hist.filter(function(r){return r&&typeof r==="object"&&!Array.isArray(r)&&Array.isArray(r.cartas)});
+        var norm=typeof normalizarTiradaPers==="function"?normalizarTiradaPers:function(){return null};
+        pers=pers.map(norm).filter(Boolean);
+        if(!hist.length&&!pers.length){toast("El archivo no tiene lecturas ni tiradas guardadas válidas",true);return}
+        var msg="¿Importar";
+        if(hist.length) msg+=" "+hist.length+" lectura(s)";
+        if(hist.length&&pers.length) msg+=" y";
+        if(pers.length) msg+=" "+pers.length+" tirada(s) personalizada(s)";
+        msg+="? Se añadirán a tus datos actuales.";
+        if(!confirm(msg))return;
+        if(hist.length){
+          var h=JSON.parse(lsGet("bats-hist")||"[]");
+          if(!Array.isArray(h)) h=[];
+          hist.forEach(function(r){h.unshift(r)});
+          if(h.length>100) h=h.slice(0,100);
+          lsSet("bats-hist",JSON.stringify(h));
+        }
+        if(pers.length){
+          var clave=_clavePersGuardadas();
+          var actuales=[];try{actuales=JSON.parse(lsGet(clave)||"[]")}catch(e){}
+          if(!Array.isArray(actuales)) actuales=[];
+          actuales=actuales.map(norm).filter(Boolean);
+          pers.forEach(function(item){
+            var idx=-1;
+            for(var i=0;i<actuales.length;i++){if(actuales[i].id===item.id){idx=i;break}}
+            if(idx>=0) actuales[idx]=item; else actuales.unshift(item);
+          });
+          if(actuales.length>100) actuales=actuales.slice(0,100);
+          lsSet(clave,JSON.stringify(actuales));
+        }
         cargarHist();
-        toast("\u2713 "+data.length+" lectura(s) importadas");
-      }catch(e){toast("Archivo inv\u00e1lido",true)}
+        if(typeof renderTiradasPers==="function") renderTiradasPers();
+        var ok=[];
+        if(hist.length) ok.push(hist.length+" lectura(s)");
+        if(pers.length) ok.push(pers.length+" tirada(s) personalizada(s)");
+        toast("✓ Importado: "+ok.join(" y "));
+      }catch(e){toast("Archivo inválido",true)}
     };
     reader.readAsText(file);
   };
