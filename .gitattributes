@@ -1,0 +1,6 @@
+# `npx cap sync` reescribe los ficheros de Gradle con LF. Si git los saca en
+# CRLF (core.autocrlf=true), el árbol de trabajo se ensucia en cada sync.
+# Fijamos LF en esos ficheros para que disco y repositorio coincidan siempre.
+*.gradle text eol=lf
+
+# El resto del proyecto se queda como está (core.autocrlf=true).
