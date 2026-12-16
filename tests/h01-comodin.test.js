@@ -232,11 +232,11 @@ describe("A-6 — la selección real de Comodín en la sesión sigue funcionando
     // app.js decide con el checkbox y siempre pasa por añadirComodin(mazo, comodin).
     const app = readFileSync(resolve(RAIZ, "app.js"), "utf8");
     const llamadas = app.match(/añadirComodin\(/g) || [];
-    // 5 llamadas en app.js (diaria, rel, laboral, pers, aprendizaje) + la definición
-    // NO está en app.js: la definición vive en deck.js.
-    expect(llamadas.length).toBe(5);
+    // 6 llamadas en app.js (diaria, rel, laboral, pers, aprendizaje, oportunidad)
+    // + la definición NO está en app.js: la definición vive en deck.js.
+    expect(llamadas.length).toBe(6);
     for (const id of ["diaria-comodin", "rel-comodin", "laboral-comodin",
-                      "pers-comodin", "aprendizaje-comodin"]) {
+                      "pers-comodin", "aprendizaje-comodin", "oportunidad-comodin"]) {
       expect(app).toContain(`"${id}"`);
     }
   });

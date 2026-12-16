@@ -7,7 +7,7 @@
   "use strict";
 
   var state = {
-    version: "1.11.5",
+    version: "1.12.0",
 
     // Draw state (set on each tirada)
     ult: null,              // current draw's card array

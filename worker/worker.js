@@ -55,6 +55,7 @@ const SISTEMAS = {
   laboral: _sistemaBase("BATS Laboral", "- Centro: la energía laboral del momento.\n- Izquierda: qué frenar o minimizar en el trabajo.\n- Derecha: qué impulsar o hacer en el trabajo.\n- Arriba: ayuda disponible en el trabajo.\n- Abajo: posible salida o resultado laboral."),
   aprendizaje: _sistemaBase("El Aprendizaje", "- El Hecho: qué ha ocurrido realmente.\n- El Maestro: qué me está mostrando realmente esta experiencia.\n- El Punto Ciego: qué no estoy viendo o qué interpretación me impide aprender.\n- La Integración: qué comprensión quiere integrarse en mí.\n- El Don Transformador: qué capacidad o cambio nace al integrar la verdad.\n- El Resultado Posible: qué transformación ocurre si integro la lección."),
   pers: _sistemaBase("Tirada Personalizada", "- Cada posición lleva el título que la persona eligió; ese título define su función.\n- No asumas un significado fijo de la carta: interprétala desde la función que cumple en su posición."),
+  oportunidad: _sistemaBase("La Oportunidad", "I. Situación actual:\n- Mi posición: qué soy yo y cómo estoy en este momento respecto a esta oportunidad.\n- La posición de la oportunidad: qué representa esta oportunidad en este momento y cómo se sitúa frente a mí.\nII. Comprensión:\n- Lo que necesito comprender: qué necesito comprender para el desarrollo de esta oportunidad.\n- La expectativa de la oportunidad: qué disposición o expectativa pide esta oportunidad de mí para poder desarrollarse.\nIII. Evolución y participación consciente:\n- Recursos: qué recursos tengo o puedo activar para favorecer el desarrollo de esta oportunidad.\n- Señales: qué señales pueden indicar que ha llegado el momento de avanzar.\n- Acción BATS (carta 7, fuera de los bloques): qué conviene favorecer, de forma inmediata en las próximas horas o días, para propiciar el mejor desarrollo posible de esta oportunidad. Es una sugerencia, nunca una orden."),
   av: AI_SISTEMA_AV,
   larga: AI_SISTEMA_LARGA,
   default: _sistemaBase("tirada BATS", "(estructura no especificada; interpreta cada posición por su título tal como llega)")
@@ -215,7 +216,7 @@ const LEN_LINES = {
 function applyOverrides(messages, cfg, tipo) {
   if (!Array.isArray(messages) || !messages.length) return messages;
   let msgs = messages;
-  const keyMap = { diaria: "systemDiaria", rel: "systemRel", laboral: "systemLaboral", aprendizaje: "systemAprendizaje", pers: "systemPers", av: "systemAV", larga: "systemLarga" };
+  const keyMap = { diaria: "systemDiaria", rel: "systemRel", laboral: "systemLaboral", aprendizaje: "systemAprendizaje", oportunidad: "systemOportunidad", pers: "systemPers", av: "systemAV", larga: "systemLarga" };
   const overKey = keyMap[tipo];
   if (overKey && cfg[overKey] && typeof cfg[overKey] === "string" && msgs[0] && msgs[0].role === "system") {
     msgs = msgs.slice();

@@ -289,6 +289,8 @@ function construirUserContent(cartas,ctx){
   if(ctx.p1) lines.push("Persona 1: "+ctx.p1);
   if(ctx.p2) lines.push("Persona 2: "+ctx.p2);
   if(ctx.tipoRel) lines.push("Tipo de relaci\u00f3n: "+ctx.tipoRel);
+  if(ctx.tipoOportunidad) lines.push("Tipo de oportunidad: "+ctx.tipoOportunidad);
+  if(ctx.pregunta) lines.push("Pregunta principal: "+ctx.pregunta);
   if(ctx.accion) lines.push("Acci\u00f3n recomendada (contexto del consultante): "+ctx.accion);
   if(ctx.anotaciones) lines.push("Anotaciones: "+ctx.anotaciones);
   if(ctx.observado) lines.push("Lo observado: "+ctx.observado);
@@ -440,6 +442,8 @@ function construirUserContentLargo(cartas,ctx){
   if(ctx.p1) lines.push("Persona 1: "+ctx.p1);
   if(ctx.p2) lines.push("Persona 2: "+ctx.p2);
   if(ctx.tipoRel) lines.push("Tipo de relaci\u00f3n: "+ctx.tipoRel);
+  if(ctx.tipoOportunidad) lines.push("Tipo de oportunidad: "+ctx.tipoOportunidad);
+  if(ctx.pregunta) lines.push("Pregunta principal: "+ctx.pregunta);
   if(ctx.numero) lines.push("Arcano n\u00famero: "+ctx.numero);
 
   var ci=null;

@@ -8,6 +8,7 @@ var ADMIN_SISTEMAS_CFGKEY={
   rel:"systemRel",
   laboral:"systemLaboral",
   aprendizaje:"systemAprendizaje",
+  oportunidad:"systemOportunidad",
   pers:"systemPers",
   av:"systemAV",
   larga:"systemLarga"
