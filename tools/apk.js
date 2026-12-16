@@ -174,8 +174,12 @@ function main(argv) {
     console.log("  · sincronizando assets (raíz → www/ y android/…)");
     correr(process.execPath, [path.join(ROOT, "tools", "sync-assets.js")], ROOT);
     console.log("  · compilando APK debug");
+    // `cmd.exe` no busca en el directorio actual si el entorno define
+    // NoDefaultCurrentDirectoryInExePath=1 (lo hace Git Bash): hay que nombrar
+    // el lanzador con ruta relativa explícita o el build falla con
+    // «gradlew.bat no se reconoce».
     const gradle = process.platform === "win32"
-      ? ["cmd.exe", ["/d", "/s", "/c", "gradlew.bat assembleDebug"]]
+      ? ["cmd.exe", ["/d", "/s", "/c", ".\\gradlew.bat assembleDebug"]]
       : ["./gradlew", ["assembleDebug"]];
     correr(gradle[0], gradle[1], path.join(ROOT, "android"), {
       exito: (salida) => /BUILD SUCCESSFUL/.test(salida)

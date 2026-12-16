@@ -20,7 +20,11 @@ Tiradas: Cruz Diaria, Relación, BATS Laboral, Personalizada, El Aprendizaje, El
 - `index.html` — entrada principal (HTML semántico)
 - `style.css` — estilos con animaciones
 - `app.js` — lógica de la app (renderizado DOM, seguridad XSS blindada)
+- `js/` — módulos de apoyo (state, deck, numerology, tts, admin, export-share, render-cards, ai-pipeline, clienteHttp, diagnosticoRed, crypto-util, deck-utils)
 - `ai.js` — integración con proveedores IA (OpenAI, Groq, NVIDIA, etc.)
+- `worker/` — Cloudflare Worker (proxy IA/TTS, panel admin, KV CONFIG)
+- `tools/` — scripts de versión (`version.js`), paridad (`sync-assets.js`) y APK (`apk.js`)
+- `tests/` — suite vitest (21 ficheros)
 - `datos_bats.js` — significados de las 78 cartas
 - `quintaesencia_bats.js` — textos de quintaesencia
 - `manifest.json` — config PWA
@@ -45,7 +49,7 @@ Tiradas: Cruz Diaria, Relación, BATS Laboral, Personalizada, El Aprendizaje, El
 - Rama principal: master
 - **CRÍTICO: GitHub Pages deploya desde la rama `dev`, NO `master`**
   - Siempre hacer `git checkout dev; git merge master --no-edit; git push origin dev` después de push a master
-- Último tag: v1.0.0
+- Último tag: v1.11.5 (sobre `3b41998`)
 
 ## Comandos útiles
 ```bash
@@ -88,4 +92,4 @@ git tag -a v1.x.x -m "mensaje" && git push origin v1.x.x
 - [ ] Implementar Content Security Policy (CSP) en index.html
 - [ ] Rate-limit global/persistente para llamadas IA (hoy en memoria por instancia)
 - [ ] Documentar flujo de clave IA por worker y TTS por Google
-- [ ] Unificar documentación de prompts (PROMPTS.md vs PROMPTS_v1.1.md)
+- [x] Unificar documentación de prompts (solo existe `PROMPTS.md`; `PROMPTS_v1.1.md` ya no está)
