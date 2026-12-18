@@ -191,9 +191,10 @@ del servidor (KV de Cloudflare).
 - **Máximo de tokens**: 8192 (lo máximo que puede escribir la IA en una respuesta;
   con extensión «larga» va ajustado).
 - **Espera máxima**: 40 segundos por proveedor; si uno falla, se prueba el siguiente.
-- **Proveedores** (en orden): Groq → SambaNova → Google → OpenRouter → NVIDIA → Mistral.
+- **Proveedores** (en orden por defecto): Groq → Google → OpenRouter → Mistral.
 - **Seguridad**: el servidor exige un token interno (`X-BATS-Token`); sin él devuelve error 401.
-- **Rate limit**: 5 llamadas por minuto por IP (en memoria; se reinicia con el worker).
+- **Rate limit**: 5 llamadas por minuto por IP, guardado en KV (aproximado; si KV falla, no bloquea).
+- **Claves y voz**: ver `docs/CLAVES_IA_Y_TTS.md`.
 
 ---
 

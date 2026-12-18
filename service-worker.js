@@ -1,4 +1,4 @@
-var CACHE = "bats-1.13.0";
+var CACHE = "bats-1.15.0";
 var STATIC_CACHE = CACHE + "-static";
 var IMG_CACHE = CACHE + "-img";
 
@@ -30,6 +30,7 @@ var ARCHIVOS = [
   "js/export-share.js",
   "js/render-cards.js",
   "js/ai-pipeline.js",
+  "js/asesor-tirada.js",
   "js/clienteHttp.js",
   "js/diagnosticoRed.js",
   "manifest.json",

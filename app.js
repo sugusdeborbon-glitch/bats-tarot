@@ -115,6 +115,93 @@ function cartasExtensionParaAI(cartas){
   });
 }
 
+var HIST_MAX=100;
+var HIST_COPIA_KEY="bats-ultima-export";
+var DIAS_AVISO_COPIA=30;
+var _histIdSeq=0;
+function _nuevoIdHist(){
+  _histIdSeq++;
+  return "h-"+Date.now().toString(36)+"-"+_histIdSeq.toString(36);
+}
+function _claveLectura(r){
+  if(!r||typeof r!=="object") return "";
+  if(typeof r.id==="string"&&r.id) return "id:"+r.id;
+  var cartas=Array.isArray(r.cartas)?r.cartas.map(function(c){return (c&&c.nombre?c.nombre:"")+(c&&c.invertida?"(inv)":"")}).join(","):"";
+  return "fp:"+[r.fecha||"",r.tipo||"",r.titulo||"",r.resumen||"",cartas].join("|");
+}
+function renderAvisoCopia(){
+  var cont=document.getElementById("hist-aviso-copia");
+  if(!cont) return;
+  _clear(cont);
+  var iso=lsGet(HIST_COPIA_KEY);
+  var d=iso?new Date(iso):null;
+  var valida=!!(d&&!isNaN(d.getTime()));
+  var dias=valida?Math.floor((Date.now()-d.getTime())/86400000):null;
+  var avisar=!valida||dias>=DIAS_AVISO_COPIA;
+  var box=document.createElement("div");
+  box.className="copia-aviso"+(avisar?" copia-aviso-alerta":"");
+  var txt=document.createElement("span");
+  if(!valida) txt.textContent="Aún no has hecho ninguna copia. Exporta para guardar tus lecturas y tiradas personalizadas.";
+  else if(avisar) txt.textContent="Han pasado "+dias+" días desde tu última copia. Exporta para no perder tus datos.";
+  else txt.textContent="Última copia: "+d.toLocaleDateString("es-ES",{day:"numeric",month:"long",year:"numeric"})+".";
+  box.appendChild(txt);
+  if(avisar){
+    var btn=document.createElement("button");
+    btn.className="btn btn-outline btn-sm";
+    btn.textContent="Exportar copia";
+    btn.setAttribute("data-accion","exportarHist");
+    box.appendChild(btn);
+  }
+  cont.appendChild(box);
+}
+function renderResumenPractica(hist){
+  if(!Array.isArray(hist)||!hist.length) return null;
+  var porTipo={},porCarta={},totalCartas=0,ultimas30=0;
+  var hace30=Date.now()-30*86400000;
+  hist.forEach(function(hr){
+    if(!hr||typeof hr!=="object") return;
+    var nombre=String(hr.titulo||hr.tipo||"Lectura").trim()||"Lectura";
+    porTipo[nombre]=(porTipo[nombre]||0)+1;
+    var f=hr.fecha?new Date(hr.fecha):null;
+    if(f&&!isNaN(f.getTime())&&f.getTime()>=hace30) ultimas30++;
+    if(Array.isArray(hr.cartas)){
+      hr.cartas.forEach(function(c){
+        if(!c||!c.nombre||c.comodin) return;
+        var nom=String(c.nombre).trim();
+        if(!nom) return;
+        porCarta[nom]=(porCarta[nom]||0)+1;
+        totalCartas++;
+      });
+    }
+  });
+  function top(obj,max){
+    return Object.keys(obj).map(function(k){return {nombre:k,n:obj[k]}})
+      .sort(function(a,b){return b.n-a.n||a.nombre.localeCompare(b.nombre)}).slice(0,max);
+  }
+  function bloque(titulo,items){
+    if(!items.length) return null;
+    var div=document.createElement("div");div.className="resumen-bloque";
+    var b=document.createElement("strong");b.textContent=titulo+" ";div.appendChild(b);
+    var ul=document.createElement("ul");ul.className="resumen-lista";
+    items.forEach(function(it){
+      var li=document.createElement("li");
+      li.textContent=it.nombre+" ("+it.n+")";
+      ul.appendChild(li);
+    });
+    div.appendChild(ul);
+    return div;
+  }
+  var box=document.createElement("div");box.className="resumen-practica";
+  var h3=document.createElement("h3");h3.textContent="Resumen de práctica";box.appendChild(h3);
+  var linea=document.createElement("p");linea.className="resumen-linea";
+  linea.textContent=hist.length+(hist.length===1?" lectura guardada":" lecturas guardadas")+(ultimas30?" · "+ultimas30+" en los últimos 30 días":"")+" · "+totalCartas+(totalCartas===1?" carta registrada":" cartas registradas");
+  box.appendChild(linea);
+  var bTipos=bloque("Tiradas más frecuentes:",top(porTipo,3));
+  if(bTipos) box.appendChild(bTipos);
+  var bCartas=bloque("Cartas que más te salen:",top(porCarta,5));
+  if(bCartas) box.appendChild(bCartas);
+  return box;
+}
 function guardarHist(tipo,cartas,descripcion,titulo){
   var h=JSON.parse(lsGet("bats-hist")||"[]");
   var sit=document.getElementById('situacion-'+window._lastPanel)?.value||'';
@@ -125,7 +212,7 @@ function guardarHist(tipo,cartas,descripcion,titulo){
   var pregunta=esOport?(document.getElementById('pregunta-oportunidad')?.value||''):'';
   var anot=document.getElementById('anotaciones-'+window._lastPanel)?.value||'';
   var obs=document.getElementById('observado-'+window._lastPanel)?.value||'';
-  h.unshift({fecha:new Date().toISOString(),tipo:tipo,descripcion:descripcion||"",titulo:titulo||"",situacion:sit,accion:acc,tipo_rel:tipo_rel,tipo_oportunidad:tipo_oportunidad,pregunta:pregunta,anotaciones:anot,observado:obs,_interp:cartas._interp||"",_ia:cartas._ia||"",_qtext:cartas._qtext||"",cartas:cartas.map(function(it){
+  h.unshift({id:_nuevoIdHist(),fecha:new Date().toISOString(),tipo:tipo,descripcion:descripcion||"",titulo:titulo||"",situacion:sit,accion:acc,tipo_rel:tipo_rel,tipo_oportunidad:tipo_oportunidad,pregunta:pregunta,anotaciones:anot,observado:obs,_interp:cartas._interp||"",_ia:cartas._ia||"",_qtext:cartas._qtext||"",cartas:cartas.map(function(it){
     var obj={nombre:it.carta.nombre,img:it.carta.img,valor:it.carta.valor,tipo:it.carta.tipo,nucleo:it.carta.nucleo,letras:it.carta.letras,invertida:it.invertida,posicion:it.posicion,texto:it.texto||txt(it.carta,it.invertida)};
     if(esComodin(it.carta)){
       obj.comodin=true;obj.comodinInvertido=it.comodinInvertido;obj.comodinEstado=it.comodinEstado;
@@ -136,7 +223,7 @@ function guardarHist(tipo,cartas,descripcion,titulo){
     }
     return obj;
   }),resumen:cartas.map(function(it){return it.carta.nombre+(it.invertida?"(inv)":"")}).join(", ")});
-  if(h.length>50) h=h.slice(0,50);
+  if(h.length>HIST_MAX) h=h.slice(0,HIST_MAX);
   lsSet("bats-hist",JSON.stringify(h));
   toast("\u2713 Guardado en historial");
 }
@@ -148,6 +235,9 @@ function cargarHist(){
   var c=document.getElementById("r-historial");_clear(c);
   var notice=document.createElement("div");notice.className="priv-notice";notice.textContent="Las lecturas y las tiradas personalizadas guardadas se guardan solo en este navegador y no se sincronizan. Para conservarlas o trasladarlas a otro dispositivo, usa Exportar.";
   c.appendChild(notice);
+  renderAvisoCopia();
+  var resumen=renderResumenPractica(h);
+  if(resumen) c.appendChild(resumen);
   var controls=document.createElement("div");controls.className="hist-controls";
   var srow=document.createElement("div");srow.className="hist-search-row";
   var inp=document.createElement("input");inp.type="text";inp.id="hist-search";inp.placeholder="Palabra clave...";
@@ -324,7 +414,7 @@ function updateCounter(el,id){
   if(cnt)cnt.textContent=el.value.length+'/300';
 }
 function limpiarHist(){
-  if(!confirm("\u00bfEliminar todo el historial?")) return;
+  if(!confirm("¿Eliminar todo el historial? Antes de borrar, asegúrate de tener una copia exportada. Esta acción no se puede deshacer.")) return;
   lsDel("bats-hist");
   cargarHist();
   toast("Historial eliminado");
@@ -648,6 +738,137 @@ function tirarPers(){
   },{titulo:titulo,descripcion:valPanel("desc-pers"),guion:"pers",panelId:"pers"});
 }
 
+/* ============ ASESOR DE TIRADA ============ */
+var _asesorPropuesta=null;
+function _asesorEstado(msg){
+  var e=document.getElementById("asesor-estado");
+  if(e) e.textContent=msg||"";
+}
+function asesorChip(v){
+  var el=document.getElementById("asesor-q");
+  if(!el) return;
+  el.value=String(v==null?"":v);
+  try{el.focus()}catch(e){}
+}
+function volverAsesorPregunta(){
+  var el=document.getElementById("asesor-q");
+  if(el){try{el.focus()}catch(e){}}
+}
+function _asesorPintar(p){
+  var cont=document.getElementById("asesor-resultado");
+  if(!cont||!p) return;
+  _clear(cont);
+  var card=document.createElement("div");
+  card.className="draw-config";
+  var h=document.createElement("div");
+  h.className="draw-config-title";
+  h.textContent="Propuesta de tirada";
+  card.appendChild(h);
+  if(p.fue_reformulada){
+    var av=document.createElement("p");
+    av.className="subtle";
+    av.style.textAlign="left";
+    av.textContent="Enfoque ajustado: de predecir a comprender la energía de la situación."+(p.pregunta_sugerida?" Pregunta sugerida: "+p.pregunta_sugerida:"");
+    card.appendChild(av);
+  }
+  var meta=document.createElement("p");
+  meta.className="subtle";
+  meta.style.textAlign="left";
+  meta.textContent=(p.cant===1?"1 carta":p.cant+" cartas")+" · "+(p.origen==="ia"?"Propuesta con IA":"Propuesta guía generada sin IA");
+  card.appendChild(meta);
+  var fgT=document.createElement("div");fgT.className="form-group";
+  var lT=document.createElement("label");lT.htmlFor="asesor-edit-titulo";lT.textContent="Título de la tirada (editable)";fgT.appendChild(lT);
+  var iT=document.createElement("input");iT.type="text";iT.id="asesor-edit-titulo";iT.maxLength=100;iT.value=p.titulo||"";fgT.appendChild(iT);
+  card.appendChild(fgT);
+  var fgP=document.createElement("div");fgP.className="form-group";
+  var lP=document.createElement("label");lP.textContent="Posiciones (editables)";fgP.appendChild(lP);
+  for(var i=0;i<p.posiciones.length;i++){
+    var row=document.createElement("div");row.className="pos-field";
+    var num=document.createElement("span");num.className="pos-num";num.textContent=(i+1<10?"0":"")+(i+1);row.appendChild(num);
+    var inp=document.createElement("input");inp.type="text";inp.id="asesor-edit-pos-"+i;inp.maxLength=120;inp.value=p.posiciones[i]||"";row.appendChild(inp);
+    fgP.appendChild(row);
+  }
+  card.appendChild(fgP);
+  if(p.nota){
+    var nt=document.createElement("p");nt.className="subtle";nt.style.textAlign="left";nt.textContent=p.nota;card.appendChild(nt);
+  }
+  var bg=document.createElement("div");bg.className="btn-group";
+  var bA=document.createElement("button");bA.className="btn btn-gold";bA.textContent="Configurar tirada";bA.setAttribute("data-accion","aplicarPropuestaAsesor");bg.appendChild(bA);
+  var bO=document.createElement("button");bO.className="btn btn-outline";bO.textContent="Probar otra";bO.setAttribute("data-accion","generarPropuestaAsesor");bg.appendChild(bO);
+  var bV=document.createElement("button");bV.className="btn btn-outline";bV.textContent="Volver a pregunta";bV.setAttribute("data-accion","volverAsesorPregunta");bg.appendChild(bV);
+  card.appendChild(bg);
+  cont.appendChild(card);
+}
+function generarPropuestaAsesor(){
+  var qEl=document.getElementById("asesor-q");
+  var texto=qEl?qEl.value.trim():"";
+  if(!texto){toast("Escribe qué deseas conocer",true);return}
+  var nEl=document.getElementById("asesor-n");
+  var n=nEl?parseInt(nEl.value,10):0;
+  if(!(n>=1&&n<=15)) n=0;
+  var mod=window.BATS&&window.BATS.asesor;
+  if(!mod){toast("El Asesor no está disponible",true);return}
+  var btn=document.getElementById("asesor-btn-generar");
+  var mostrar=function(p,aviso){
+    _asesorPropuesta=p;
+    _asesorPintar(p);
+    _asesorEstado(aviso||"");
+  };
+  var usarLocal=function(aviso,error){
+    mostrar(mod.generarPropuesta(texto,n),aviso);
+    if(error) toast(error,true);
+  };
+  var modo=(typeof getAIMode==="function")?getAIMode():"off";
+  if(modo==="off"||typeof generarPropuestaAsesorIA!=="function"){
+    usarLocal("Propuesta guía generada sin IA.");
+    return;
+  }
+  if(btn) btn.disabled=true;
+  _asesorEstado("Diseñando una tirada…");
+  generarPropuestaAsesorIA(texto,n).then(function(data){
+    if(btn) btn.disabled=false;
+    var p=mod.validarPropuesta(data,texto,n);
+    if(!p){usarLocal("Propuesta guía generada sin IA.","La IA no devolvió una propuesta válida. Usamos una propuesta guía.");return}
+    mostrar(p,"");
+  },function(){
+    if(btn) btn.disabled=false;
+    usarLocal("Propuesta guía generada sin IA.","No se pudo usar la IA. Propuesta guía generada sin IA.");
+  });
+}
+function aplicarPropuestaAsesor(){
+  if(!_asesorPropuesta){toast("Genera una propuesta primero",true);return}
+  var tEl=document.getElementById("asesor-edit-titulo");
+  var titulo=(tEl&&tEl.value.trim())||_asesorPropuesta.titulo||"Tirada del Asesor";
+  var pos=[];
+  for(var i=0;i<_asesorPropuesta.posiciones.length;i++){
+    var eP=document.getElementById("asesor-edit-pos-"+i);
+    pos.push(eP&&eP.value.trim()?eP.value.trim():_asesorPropuesta.posiciones[i]);
+  }
+  var cant=pos.length;
+  if(!cant){toast("La propuesta no tiene posiciones",true);return}
+  var inv=document.getElementById("asesor-inv")&&document.getElementById("asesor-inv").checked;
+  var comodin=document.getElementById("asesor-comodin")&&document.getElementById("asesor-comodin").checked;
+  document.getElementById("pers-titulo").value=titulo.slice(0,100);
+  document.getElementById("pers-cant").value=String(cant);
+  var radio=document.getElementById("s-completo");
+  if(radio) radio.checked=true;
+  actPos();
+  for(var j=0;j<cant;j++){
+    var f=document.getElementById("pers-pos-"+(j+1));
+    if(f) f.value=pos[j];
+  }
+  var cInv=document.getElementById("pers-inv");if(cInv) cInv.checked=!!inv;
+  var cCom=document.getElementById("pers-comodin");if(cCom){cCom.checked=!!comodin;cCom.disabled=false;}
+  var dEl=document.getElementById("desc-pers");
+  if(dEl) dEl.value=String(_asesorPropuesta.descripcion||"").slice(0,200);
+  var banner=document.getElementById("pers-asesor-banner");
+  if(banner) banner.style.display="block";
+  irA("personalizada");
+  toast("Propuesta aplicada. Revísala y pulsa Tirar cuando quieras");
+  var bTirar=document.querySelector('#panel-personalizada [data-accion="tirarPers"]');
+  if(bTirar&&bTirar.scrollIntoView){try{bTirar.scrollIntoView({block:"center"})}catch(e){}}
+}
+
 function tirarAprendizaje(){hacerAprendizaje(document.getElementById("aprendizaje-inv").checked)}
 function hacerAprendizaje(inv){
   var sub=document.querySelector('input[name="aprendizaje-subset"]:checked');
@@ -951,6 +1172,11 @@ setTimeout(function(){
   if(document.getElementById("r-ayuda")) mostrarTodas();
   if(document.getElementById("r-historial")) cargarHist();
   if(typeof renderTiradasPers==="function") renderTiradasPers();
+  var logo=document.getElementById("logo-bats");
+  if(logo){
+    logo.addEventListener("error",function(){logo.style.display="none"});
+    logo.addEventListener("keydown",function(ev){if(ev.key==="Enter")irA("inicio")});
+  }
   if(typeof actualizarUI_AI==="function") actualizarUI_AI();
   if(document.getElementById("cfg-provider")) cargarPanelConfig();
   if(typeof cargarAIFlags==="function") cargarAIFlags(sincronizarFlagsPaneles);
@@ -958,3 +1184,75 @@ setTimeout(function(){
   if(typeof vozCargar==="function"){vozCargar();vozTasa(vozTasaActual())}
   initSW();
 },100);
+
+/* ============ EVENTOS SIN MANEJADORES EN LÍNEA (CSP) ============ */
+function limpiarAyuda(){
+  var el=document.getElementById("ayuda-q");
+  if(el) el.value="";
+  buscarAyuda();
+}
+var ACCIONES_EVENTO={
+  toggleMenu:function(){toggleMenu()},
+  elegirAIModo:function(v,el){elegirAIModo(v,el)},
+  probarConexionIA:function(v,el){probarConexionIA(el)},
+  setModoIA:function(v){setAIMode(v);actualizarUI_AI()},
+  limpiarAyuda:function(){limpiarAyuda()},
+  tirarDiaria:function(){tirarDiaria()},
+  tirarRelacion:function(){tirarRelacion()},
+  tirarLaboral:function(){tirarLaboral()},
+  tirarAprendizaje:function(){tirarAprendizaje()},
+  tirarOportunidad:function(){tirarOportunidad()},
+  tirarPers:function(){tirarPers()},
+  generarPropuestaAsesor:function(){generarPropuestaAsesor()},
+  aplicarPropuestaAsesor:function(){aplicarPropuestaAsesor()},
+  asesorChip:function(v){asesorChip(v)},
+  volverAsesorPregunta:function(){volverAsesorPregunta()},
+  tirarVisitante:function(){tirarVisitante()},
+  guardarTiradaPers:function(){guardarTiradaPers()},
+  exportarHist:function(){exportarHist()},
+  importarHist:function(){importarHist()},
+  limpiarHist:function(){limpiarHist()},
+  guardarAIPropia:function(){guardarAIPropia()},
+  borrarAIPropia:function(){borrarAIPropia()},
+  guardarAILong:function(){guardarAILong()},
+  adminTab:function(v){adminTab(v)},
+  adminRestaurarTodo:function(){adminRestaurarTodo()},
+  adminRestaurarSistema:function(v){adminRestaurarSistema(v)},
+  adminImportarConfig:function(){adminImportarConfig()},
+  adminGuardar:function(){adminGuardar()},
+  adminExportarConfig:function(){adminExportarConfig()},
+  adminDesbloquear:function(){adminDesbloquear()},
+  adminCerrar:function(){adminCerrar()}
+};
+var CAMBIOS_EVENTO={
+  cambiarFlagPanel:function(el){cambiarFlagPanel(el.getAttribute("data-panel"),el.getAttribute("data-flag"),el)},
+  actPos:function(){actPos()},
+  adminTempVal:function(){adminTempVal()},
+  cambioProveedor:function(){cambioProveedor()}
+};
+var ENTRADAS_EVENTO={
+  buscarAyuda:function(){buscarAyuda()},
+  adminTempVal:function(){adminTempVal()}
+};
+document.addEventListener("click",function(ev){
+  var t=ev.target;
+  if(!t||typeof t.closest!=="function") return;
+  var el=t.closest("[data-ir],[data-accion]");
+  if(!el) return;
+  var destino=el.getAttribute("data-ir");
+  if(destino){irA(destino);return}
+  var fn=ACCIONES_EVENTO[el.getAttribute("data-accion")];
+  if(fn) fn(el.getAttribute("data-val"),el);
+});
+document.addEventListener("change",function(ev){
+  var el=ev.target;
+  if(!el||typeof el.getAttribute!=="function") return;
+  var fn=CAMBIOS_EVENTO[el.getAttribute("data-cambio")];
+  if(fn) fn(el);
+});
+document.addEventListener("input",function(ev){
+  var el=ev.target;
+  if(!el||typeof el.getAttribute!=="function") return;
+  var fn=ENTRADAS_EVENTO[el.getAttribute("data-input")];
+  if(fn) fn(el);
+});
