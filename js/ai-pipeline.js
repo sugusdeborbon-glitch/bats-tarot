@@ -156,6 +156,9 @@ function renderConIA(cartas,dest,renderFn,ctx){
 
 function renderInterpLarga(dest,cartas,ctx){
   ctx=ctx||{};
+  /* El Arcano Visitante no es una lectura como las demas: solo muestra sus
+     tres preguntas fijas. Nunca se le anade el bloque Interpretacion. */
+  if(dest==="r-arcano-visitante"||ctx.guion==="arcano") return;
   var el=document.getElementById(dest);
   if(!el) return;
   var cont=document.getElementById("ai-interp-"+dest);

@@ -392,7 +392,7 @@ function descargarHistHTML(i){
   var h=JSON.parse(lsGet("bats-hist")||"[]");
   var hr=h[i];if(!hr)return;
   var cartas=reconstruirCartasHist(hr);
-  cartas._interp=hr._interp||"";
+  cartas._interp=/arcano/i.test(hr.tipo||"")?"":(hr._interp||"");
   cartas._qtext=hr._qtext||"";
   cartas._ia=hr._ia||"";
   descargarHTML(hr.titulo||hr.tipo,cartas,hr.descripcion,hr.situacion,hr.accion,hr.tipo_rel,hr.anotaciones,hr.observado,hr.tipo_oportunidad,hr.pregunta);
@@ -402,7 +402,7 @@ function descargarHistMD(i){
   var h=JSON.parse(lsGet("bats-hist")||"[]");
   var hr=h[i];if(!hr)return;
   var cartas=reconstruirCartasHist(hr);
-  cartas._interp=hr._interp||"";
+  cartas._interp=/arcano/i.test(hr.tipo||"")?"":(hr._interp||"");
   cartas._qtext=hr._qtext||"";
   cartas._ia=hr._ia||"";
   descargarMD(hr.titulo||hr.tipo,cartas,hr.descripcion,hr.situacion,hr.accion,hr.tipo_rel,hr.anotaciones,hr.observado,hr.tipo_oportunidad,hr.pregunta);
@@ -426,7 +426,6 @@ function descargarAV(fmt){
   var f=new Date(),fs=f.toLocaleDateString("es-ES",{year:"numeric",month:"long",day:"numeric",hour:"2-digit",minute:"2-digit"});
   var fnac=document.getElementById("av-fecha-nac")?.value||lsGet("av-nacimiento")||"";
   var nombre=document.getElementById("av-nombre")?.value||lsGet("av-nombre")||"";
-  var inAV=window._ult._interp||"";
   if(fmt==="md"){
     var md="# El Arcano Visitante\n\n_Fecha: "+fs+"_";
     md+="\n\n**Arcano:** "+num+" — "+c.nombre;
@@ -437,7 +436,6 @@ function descargarAV(fmt){
     md+="### ¿Qué vienes a mostrarme hoy?\n\n"+(ts&&ts.q1?ts.q1:(d?d.normal:"—"))+"\n\n";
     md+="### ¿Qué patrón conocido me estás ayudando a no repetir hoy?\n\n"+(ts&&ts.q2?ts.q2:(d?d.sombra||d.normal:"—"))+"\n\n";
     md+="### ¿Qué acción consciente me ayuda a escucharte?\n\n"+(ts&&ts.q3?ts.q3:(d?d.ayuda||d.normal:"—"))+"\n\n";
-    if(inAV)md+="### ✦ Interpretación\n\n"+inAV+"\n\n";
     if(window._ult._ia)md+="_IA que ha asistido la interpretación: "+window._ult._ia+"_\n\n";
     if(anot)md+="**Anotaciones:** "+anot+"\n\n";
     if(obs)md+="**Lo observado:** "+obs+"\n\n";
@@ -453,7 +451,6 @@ function descargarAV(fmt){
     html+='<h3>¿Qué vienes a mostrarme hoy?</h3><div class="ct">'+escHTML(ts&&ts.q1?ts.q1:(d?d.normal:"—"))+'</div>';
     html+='<h3>¿Qué patrón conocido me estás ayudando a no repetir hoy?</h3><div class="ct">'+escHTML(ts&&ts.q2?ts.q2:(d?d.sombra||d.normal:"—"))+'</div>';
     html+='<h3>¿Qué acción consciente me ayuda a escucharte?</h3><div class="ct">'+escHTML(ts&&ts.q3?ts.q3:(d?d.ayuda||d.normal:"—"))+'</div>';
-    if(inAV)html+='<h3>✦ Interpretación</h3><div class="ct">'+interpParaHTML(inAV)+'</div>';
     if(window._ult._ia)html+='<p class="ia">IA que ha asistido la interpretación: '+escHTML(window._ult._ia)+'</p>';
     if(anot)html+='<h3>Anotaciones</h3><div class="ct">'+escHTML(anot)+'</div>';
     if(obs)html+='<h3>Lo observado</h3><div class="ct">'+escHTML(obs)+'</div>';
@@ -476,7 +473,6 @@ function compartirAV(){
   md+="\n\n### ¿Qué vienes a mostrarme hoy?\n\n"+(c._avtexts&&c._avtexts.q1?c._avtexts.q1:(d?d.normal:"—"))+"\n\n";
   md+="### ¿Qué patrón conocido me estás ayudando a no repetir hoy?\n\n"+(c._avtexts&&c._avtexts.q2?c._avtexts.q2:(d?d.sombra||d.normal:"—"))+"\n\n";
   md+="### ¿Qué acción consciente me ayuda a escucharte?\n\n"+(c._avtexts&&c._avtexts.q3?c._avtexts.q3:(d?d.ayuda||d.normal:"—"))+"\n\n";
-  if(window._ult._interp)md+="### ✦ Interpretación\n\n"+window._ult._interp+"\n\n";
   if(window._ult._ia)md+="_IA que ha asistido la interpretación: "+window._ult._ia+"_\n\n";
   if(anot)md+="**Anotaciones:** "+anot+"\n\n";
   if(obs)md+="**Lo observado:** "+obs+"\n\n";

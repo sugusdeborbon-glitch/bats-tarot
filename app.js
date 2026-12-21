@@ -320,7 +320,8 @@ function verHist(i){
   var h=JSON.parse(lsGet("bats-hist")||"[]");
   var hr=h[i];if(!hr)return;
   var cartas=reconstruirCartasHist(hr);
-  cartas._interp=hr._interp||"";
+  var esAV=/arcano/i.test(hr.tipo||"");
+  cartas._interp=esAV?"":(hr._interp||"");
   cartas._ia=hr._ia||"";
   cartas._qtext=hr._qtext||"";
   var root=document.getElementById("r-historial");_clear(root);
@@ -359,11 +360,13 @@ function verHist(i){
   }
   box.appendChild(_htmlToDom(extensionHtml(cartas)));
   box.appendChild(qHTML(cartas));
-  if(hr._interp){
-    var itd=document.createElement("div");itd.className="ai-interp-texto";itd.style.marginTop="10px";
-    itd.innerHTML=interpParaHTML(hr._interp);box.appendChild(itd);
-  }else{
-    var np=document.createElement("p");np.style.cssText="font-style:italic;color:var(--text-muted);margin-top:10px;font-size:.85rem";np.textContent="Lectura sin interpretaci\u00f3n guardada.";box.appendChild(np);
+  if(!esAV){
+    if(hr._interp){
+      var itd=document.createElement("div");itd.className="ai-interp-texto";itd.style.marginTop="10px";
+      itd.innerHTML=interpParaHTML(hr._interp);box.appendChild(itd);
+    }else{
+      var np=document.createElement("p");np.style.cssText="font-style:italic;color:var(--text-muted);margin-top:10px;font-size:.85rem";np.textContent="Lectura sin interpretaci\u00f3n guardada.";box.appendChild(np);
+    }
   }
   if(hr._ia){var iad=document.createElement("div");iad.className="ai-interp-ia";iad.textContent="IA que ha asistido la interpretaci\u00f3n: "+hr._ia;box.appendChild(iad);}
   if(typeof vozSoporte==="function"&&vozSoporte()){
@@ -983,11 +986,9 @@ function tirarVisitante(){
     generarIAVisitante(carta).then(function(t){
       c._avtexts=t;
       renderAV(carta,num,d,fnac,nombre,dd,t);
-      try{renderInterpLarga("r-arcano-visitante",c,window._lastCtx)}catch(e){console.error("renderInterpLarga AV:",e);toast("Error al iniciar la interpretaci\u00f3n larga: "+(e&&e.message||e),true)}
     }).catch(function(e){
       toast((e&&e.message||"Error de IA")+". Se muestran los textos BATS.",true);
       renderAV(carta,num,d,fnac,nombre,dd,null);
-      try{renderInterpLarga("r-arcano-visitante",c,window._lastCtx)}catch(e2){console.error("renderInterpLarga AV:",e2)}
     });
   }else{
     renderAV(carta,num,d,fnac,nombre,dd,null);

@@ -291,7 +291,6 @@ function renderAV(carta,num,d,fnac,nombre,dd,texts){
     qs.appendChild(cr);
   });
   rb.appendChild(qs);
-  var aiDiv=document.createElement("div");aiDiv.className="ai-interp";aiDiv.id="ai-interp-r-arcano-visitante";rb.appendChild(aiDiv);
   var cs=document.createElement("div");cs.className="cuaderno-section";
   var h4=document.createElement("h4");h4.style.cssText="color:var(--gold);margin:12px 0 6px;font-size:.9rem";h4.textContent="Cuaderno de reflexiones";cs.appendChild(h4);
   var fg1=document.createElement("div");fg1.className="form-group";
